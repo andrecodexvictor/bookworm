@@ -1,0 +1,96 @@
+services:
+  # Book Data Service
+  book-data-service:
+    build:
+      context: ./servicos
+      dockerfile: Dockerfile
+    image: book-data-service
+    container_name: book-data-service
+    hostname: book-data-service
+    restart: always
+    volumes:
+      - ./servicos/book-data-service:/servico
+    command: python3 /servico/servico.py
+    ports:
+      - 8001:7001 # Mapeamento para 8001
+    depends_on:
+      - banco_books
+    networks:
+      - intranet
+
+  # User Preference Service
+  user-preference-service:
+    build:
+      context: ./servicos
+      dockerfile: Dockerfile
+    image: user-preference-service
+    container_name: user-preference-service
+    hostname: user-preference-service
+    restart: always
+    volumes:
+      - ./servicos/user-preference-service:/servico
+    command: python3 /servico/servico.py
+    ports:
+      - 8002:7001 # Mapeamento para 8002
+    depends_on:
+      - banco_users
+    networks:
+      - intranet
+
+  # Recommendation Engine Service
+  recommendation-engine-service:
+    build:
+      context: ./servicos
+      dockerfile: Dockerfile
+    image: recommendation-engine-service
+    container_name: recommendation-engine-service
+    hostname: recommendation-engine-service
+    restart: always
+    volumes:
+      - ./servicos/recommendation-engine-service:/servico
+    command: python3 /servico/servico.py
+    ports:
+      - 8003:7001 # Mapeamento para 8003
+    depends_on:
+      - banco_recs
+      - book-data-service
+      - user-preference-service
+    networks:
+      - intranet
+
+  # Memcached for Book Data
+  banco_books:
+    image: memcached:latest
+    container_name: banco_books
+    hostname: banco_books
+    restart: always
+    ports:
+      - 11211:11211 # Porta padrão do Memcached
+    networks:
+      - intranet
+
+  # Memcached for User Preferences
+  banco_users:
+    image: memcached:latest
+    container_name: banco_users
+    hostname: banco_users
+    restart: always
+    ports:
+      - 11212:11211 # Porta diferente para evitar conflito no host, mas interna 11211
+    networks:
+      - intranet
+
+  # Memcached for Recommendations Cache
+  banco_recs:
+    image: memcached:latest
+    container_name: banco_recs
+    hostname: banco_recs
+    restart: always
+    ports:
+      - 11213:11211 # Porta diferente para evitar conflito no host, mas interna 11211
+    networks:
+      - intranet
+
+networks:
+  intranet:
+    driver: bridge
